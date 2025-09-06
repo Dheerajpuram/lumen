@@ -1,0 +1,53 @@
+from django.core.management.base import BaseCommand
+from django.contrib.auth.models import User
+from resources.models import UserProfile
+
+class Command(BaseCommand):
+    help = 'Create admin user'
+
+    def add_arguments(self, parser):
+        parser.add_argument('--username', type=str, default='admin', help='Admin username')
+        parser.add_argument('--email', type=str, default='admin@lumen.com', help='Admin email')
+        parser.add_argument('--password', type=str, default='admin123', help='Admin password')
+
+    def handle(self, *args, **options):
+        username = options['username']
+        email = options['email']
+        password = options['password']
+        
+        # Create or get user
+        user, created = User.objects.get_or_create(
+            username=username,
+            defaults={
+                'email': email,
+                'first_name': 'Admin',
+                'last_name': 'User',
+                'is_staff': True,
+                'is_superuser': True
+            }
+        )
+        
+        if created:
+            user.set_password(password)
+            user.save()
+            self.stdout.write(
+                self.style.SUCCESS(f'Created admin user: {username}')
+            )
+        else:
+            self.stdout.write(
+                self.style.WARNING(f'Admin user already exists: {username}')
+            )
+        
+        # Create or update user profile
+        profile, created = UserProfile.objects.get_or_create(
+            user=user,
+            defaults={'role': 'Admin'}
+        )
+        
+        if not created:
+            profile.role = 'Admin'
+            profile.save()
+        
+        self.stdout.write(
+            self.style.SUCCESS(f'Admin profile created/updated for: {username}')
+        )
